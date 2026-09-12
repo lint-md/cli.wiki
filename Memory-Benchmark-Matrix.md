@@ -112,3 +112,37 @@ It should test 1, 2, 4, 8, and 16 workers.
 - Its result is not directly comparable with the exploratory cells.
 
 Run important boundary cells five times before changing policy thresholds.
+
+## Core 2.5.0 comparison
+
+This comparison measures the CLI before and after the core 2.5.0 update.
+
+### Test conditions
+
+- Before: CLI commit `f263ac8`, `@lint-md/core@2.3.1`
+- After: CLI master commit `2ad0bbe`, `@lint-md/core@2.5.0`
+- Node.js: v24.15.0
+- Platform: Linux x64
+- Input: 8 generated Markdown files, 64 KiB per file
+- Workers: 2
+- Runs: 5 per version
+- Command: `npm run benchmark:memory -- --files 8 --bytes-per-file 65536 --threads 2 --runs 5`
+
+### Results
+
+| Metric | Core 2.3.1 | Core 2.5.0 | Change |
+| --- | ---: | ---: | ---: |
+| Average wall time | 1.684 s | 0.610 s | -63.8% |
+| Average peak RSS | 822,962 KiB | 360,906 KiB | -56.1% |
+
+Core 2.3.1 wall times were `1.69`, `1.65`, `1.69`, `1.73`, and `1.66` seconds.
+
+Core 2.5.0 wall times were `0.59`, `0.60`, `0.61`, `0.62`, and `0.63` seconds.
+
+Core 2.3.1 peak RSS values were `806,180`, `809,060`, `818,748`, `859,624`, and `821,196` KiB.
+
+Core 2.5.0 peak RSS values were `327,772`, `344,796`, `350,140`, `392,448`, and `389,376` KiB.
+
+The comparison shows lower wall time and lower peak RSS after the update.
+The result uses one host and one synthetic input shape.
+Run more input sizes and worker counts before setting general performance limits.
