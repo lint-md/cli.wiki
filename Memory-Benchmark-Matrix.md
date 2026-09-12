@@ -146,3 +146,76 @@ Core 2.5.0 peak RSS values were `327,772`, `344,796`, `350,140`, `392,448`, and 
 The comparison shows lower wall time and lower peak RSS after the update.
 The result uses one host and one synthetic input shape.
 Run more input sizes and worker counts before setting general performance limits.
+
+## Core 2.5.0 to current master comparison
+
+This comparison measures the core package at tag `v2.5.0` and after the
+following performance changes:
+
+- #286 shared text classification.
+- #288 selective ellipsis mapping.
+
+### Test conditions
+
+- Before: core tag `v2.5.0`, commit `72984e7`.
+- After: core `master`, commit `05bd8d0`.
+- Node.js: v24.15.0.
+- Platform: Linux x64.
+- Input: 1 MiB per case.
+- Runs: 7 measured runs per case.
+- Warmup: 2 runs per case.
+- Benchmark: `scripts/benchmark-memory.mjs`.
+- Shapes: `low-match-density` and `high-match-density`.
+- Cases: parser-only, parse-traverse, text-scanner-rules, all-rules, and fix-mode.
+
+The four benchmark commands ran in separate processes at the same time.
+The values show trends. They do not provide noise-free microbenchmarks.
+
+### Average wall time: low density
+
+| Layer | v2.5.0 | Current master | Change |
+| --- | ---: | ---: | ---: |
+| parser-only | 35.056 ms | 37.797 ms | +7.8% |
+| parse-traverse | 38.416 ms | 38.108 ms | -0.8% |
+| core infrastructure | 3.360 ms | 0.311 ms | -90.7% |
+| text rules | 76.917 ms | 39.210 ms | -49.0% |
+| remaining rules | 74.214 ms | 41.065 ms | -44.7% |
+| all-rules | 112.630 ms | 79.173 ms | -29.7% |
+| fix amplification | -8.983 ms | 0.147 ms | noisy |
+
+### Average wall time: high density
+
+| Layer | v2.5.0 | Current master | Change |
+| --- | ---: | ---: | ---: |
+| parser-only | 173.130 ms | 176.338 ms | +1.9% |
+| parse-traverse | 172.901 ms | 175.428 ms | +1.5% |
+| core infrastructure | -0.228 ms | -0.911 ms | noise |
+| text rules | 319.700 ms | 219.402 ms | -31.4% |
+| remaining rules | 252.173 ms | 194.099 ms | -23.0% |
+| all-rules | 425.074 ms | 369.527 ms | -13.1% |
+| fix amplification | 712.607 ms | 655.668 ms | -8.0% |
+
+### Median wall time: high density
+
+| Layer | v2.5.0 | Current master | Change |
+| --- | ---: | ---: | ---: |
+| parser-only | 174.984 ms | 180.522 ms | +3.2% |
+| parse-traverse | 171.924 ms | 175.579 ms | +2.1% |
+| text rules | 302.476 ms | 212.373 ms | -29.8% |
+| remaining rules | 252.520 ms | 196.179 ms | -22.3% |
+| all-rules | 424.444 ms | 371.757 ms | -12.4% |
+| fix amplification | 733.728 ms | 644.808 ms | -12.1% |
+
+### Findings
+
+- Current master lowers high-density all-rules time by approximately 13.1%.
+- Current master lowers high-density text-rule time by approximately 31.4%.
+- Parser time changes by less than 2% on average in high-density input.
+- Parse-traverse adds little time beyond parser-only in both versions.
+- Core infrastructure does not appear to be a stable hotspot.
+- Fix amplification remains large in high-density input.
+- Earlier fix profiling found that the second `runLint` dominates fix amplification.
+- Earlier profiling found that `applyFix` uses approximately 3.2% of total fix time.
+
+The results support stopping small core rule optimizations.
+Future parser work needs a new parser profiler.
