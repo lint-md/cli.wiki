@@ -117,6 +117,87 @@ The dependency reduction causes the smaller total installation.
 Use the default `auto` mode for normal batch checks.
 Use `--threads 1` when the memory limit is strict.
 
+## Tiny-file batching experiment
+
+This experiment tests multiple file paths in each Piscina task.
+It does not change the production worker.
+
+### Test conditions
+
+- Test date: 2026-09-16.
+- Platform: Linux x64.
+- Node.js: v24.15.0.
+- Logical CPUs: 16.
+- CLI commit: `0be5692`.
+- Core package: `@lint-md/core@2.5.2`.
+- Piscina package: `5.2.0`.
+- Worker count: 4.
+- Batch sizes: 1, 2, 4, 8, and 16.
+- Mode: lint only.
+- Rules: default empty configuration.
+- Fixture shape: one title and one ASCII paragraph.
+- Filesystem cache: warm after the warmup runs.
+
+Batch size 1 uses the current production `lint-worker`.
+Larger batches use an experimental worker.
+The experimental worker processes each batch in sequence.
+
+Each measurement creates and destroys a Piscina pool.
+The measured time includes pool startup and shutdown.
+It also includes reads, lint work, dispatch, cloning, and result filtering.
+
+The main matrix uses two warmup rounds.
+It uses five measured rounds per batch size.
+Each round rotates the batch-size execution order.
+
+### Main matrix
+
+The table shows mean wall time.
+
+| Input | Batch 1 | Batch 2 | Batch 4 | Batch 8 | Batch 16 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1,000 x 4 KiB | 878.8 ms | 842.9 ms | 847.8 ms | 846.7 ms | 837.2 ms |
+| 1,000 x 8 KiB | 1,417.4 ms | 1,399.8 ms | 1,422.5 ms | 1,384.6 ms | 1,404.3 ms |
+| 1,000 x 64 KiB | 11,358.1 ms | 11,619.6 ms | 11,594.6 ms | 11,680.8 ms | 11,728.1 ms |
+| 200 x 8 KiB | 389.0 ms | 387.5 ms | 405.9 ms | 397.0 ms | 405.9 ms |
+
+Time changes against batch size 1:
+
+| Input | Batch 2 | Batch 4 | Batch 8 | Batch 16 |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000 x 4 KiB | -4.1% | -3.5% | -3.7% | -4.7% |
+| 1,000 x 8 KiB | -1.2% | +0.4% | -2.3% | -0.9% |
+| 1,000 x 64 KiB | +2.3% | +2.1% | +2.8% | +3.3% |
+| 200 x 8 KiB | -0.4% | +4.4% | +2.1% | +4.4% |
+
+A negative value means lower wall time.
+
+### Fifteen-run confirmation
+
+The 4 KiB case showed the largest initial improvement.
+This case received three warmup rounds and fifteen measured rounds.
+
+| Batch size | Tasks | Mean | Median | Standard deviation | Files per second | Time change |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1,000 | 882.9 ms | 868.3 ms | 60.6 ms | 1,132.7 | 0.0% |
+| 2 | 500 | 853.9 ms | 837.3 ms | 48.4 ms | 1,171.1 | -3.3% |
+| 4 | 250 | 858.0 ms | 828.9 ms | 66.5 ms | 1,165.5 | -2.8% |
+| 8 | 125 | 835.8 ms | 827.4 ms | 33.5 ms | 1,196.4 | -5.3% |
+| 16 | 63 | 866.9 ms | 838.1 ms | 63.1 ms | 1,153.6 | -1.8% |
+
+### Batching findings
+
+- Per-file dispatch has a measurable fixed cost.
+- The largest confirmed improvement is 5.3%.
+- The experiment does not reach a 10% improvement.
+- The 8 KiB cases remain within 2.3% of the baseline.
+- Every 64 KiB batch is slower than the baseline.
+- Larger batches reduce scheduling flexibility.
+- Mixed file sizes can add worker stragglers.
+- The measured benefit does not justify production batching.
+
+Do not add tiny-file batching to the production path from these results.
+
 ## Limits
 
 - The test uses one Linux host.
