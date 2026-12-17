@@ -1,0 +1,38 @@
+{
+  "node": "v22.24.0",
+  "python": "3.12.3",
+  "system": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 8745HS w/ Radeon 780M Graphics",
+  "logical_cpus": 16,
+  "runs": 5,
+  "warmups_per_condition": 1,
+  "cli_versions": [
+    "2.0.0",
+    "2.1.1",
+    "3.0.0"
+  ],
+  "core_versions": {
+    "2.0.0": "2.0.0",
+    "2.1.1": "2.1.1",
+    "3.0.0": "2.7.0"
+  },
+  "parser_versions": {
+    "2.0.0": "0.0.14",
+    "2.1.1": "0.0.14",
+    "3.0.0": "0.6.0"
+  },
+  "disk_kib_node_modules": {
+    "2.0.0": 129792,
+    "2.1.1": 24444,
+    "3.0.0": 13616
+  },
+  "disk_kib_full_install": {
+    "2.0.0": 130072,
+    "2.1.1": 24528,
+    "3.0.0": 13644
+  },
+  "filesystem": "/tmp/lint-md-cli-benchmark-2026-12-17",
+  "clock": "Python time.perf_counter_ns",
+  "rss": "GNU time %M, KiB",
+  "fixture": "Same clean Markdown and fixable Markdown for each version"
+}
